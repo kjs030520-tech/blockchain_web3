@@ -60,7 +60,7 @@ export default function WorkChainHome() {
   const [activeTab, setActiveTab] = useState<"employer" | "worker">("employer");
 
   // 고용주 폼 상태
-  const [workerAddr, setWorkerAddr] = useState("0x70997970C51812dc3A010C7d01b50e0d17dc79C8");
+  const [workerAddr, setWorkerAddr] = useState("지갑주소를 입력주세요");
   const [jobTitle, setJobTitle] = useState("카페 바리스타");
   const [hourlyWage, setHourlyWage] = useState("10030");
   const [expectedHours, setExpectedHours] = useState("16");
