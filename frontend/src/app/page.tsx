@@ -334,29 +334,6 @@ const handleGenerateOtp = async () => {
     alert("OTP 발급 오류: " + err.message);
   }
 };
-//시연용 버튼 추가
-const handleDemoRewind = async () => {
-  setLoading(true);
-  try {
-    const res = await fetch("/api/work-logs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "demo_rewind_checkin",
-        contractId: contractIdInput,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "시연 시간 설정 실패");
-
-    setStatusMsg("🧪 [시연용] 출근 시각을 16시간 전으로 설정했습니다. 이제 퇴근 OTP를 입력하세요!");
-    await fetchContractDetails(contractIdInput);
-  } catch (err: any) {
-    alert(err.message);
-  } finally {
-    setLoading(false);
-  }
-};
 
   // 3. 근로자: 오프체인 1회용 OTP 인증 (가스비 0원)
   const handleVerifyOtp = async () => {
@@ -487,503 +464,558 @@ const handleDemoRewind = async () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 p-6 max-w-5xl mx-auto">
-      {/* 헤더 */}
-      <header className="flex justify-between items-center pb-6 border-b border-slate-200">
-        <div>
-          <h1 className="text-2xl font-black text-blue-900 flex items-center gap-2">
-            <ShieldCheck className="text-blue-600 w-8 h-8" /> WorkChain (알바체인)
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">스마트 컨트랙트 에스크로 & 6자리 OTP 안심 정산 플랫폼</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsScannerOpen(true)}
-            className="flex items-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm"
-          >
-            <Sparkles className="w-4 h-4" /> AI 계약서 진단기
-          </button>
-          {account ? (
-            <div className="flex items-center gap-2">
-              <div className="text-right">
-                <span className="text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-mono">
-                  {account.slice(0, 6)}...{account.slice(-4)}
-                </span>
-                <p className="text-xs text-slate-600 mt-1 font-semibold">{Number(balance).toLocaleString()} KRWT</p>
-              </div>
-              <button
-                onClick={switchWallet}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-2 rounded-lg font-semibold"
-              >
-                계정 전환
-              </button>
-            </div>
-          ) : (
-            <button onClick={connectWallet} className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow">
-              메타마스크 지갑 연결
-            </button>
-          )}
-          <button onClick={handleFaucet} className="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium">
-            + 테스트 KRWT 충전
-          </button>
-        </div>
-      </header>
-
-      {/* 상태 알림창 */}
-      {statusMsg && (
-        <div className="my-4 p-3 bg-blue-50 border border-blue-200 text-blue-900 rounded-lg text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-5 h-5 text-blue-600 flex-shrink-0" />
-          <span>{statusMsg}</span>
-        </div>
-      )}
-
-      {/* 탭 네비게이션 */}
-      <div className="flex gap-4 my-6">
-        <button
-          onClick={() => setActiveTab("employer")}
-          className={`flex-1 py-3 font-bold rounded-xl border text-center transition ${
-            activeTab === "employer" ? "bg-blue-900 text-white border-blue-900 shadow-md" : "bg-white text-slate-600 border-slate-200"
-          }`}
-        >
-          고용주 대시보드 (계약 생성 & OTP 발급)
-        </button>
-        <button
-          onClick={() => setActiveTab("worker")}
-          className={`flex-1 py-3 font-bold rounded-xl border text-center transition ${
-            activeTab === "worker" ? "bg-blue-900 text-white border-blue-900 shadow-md" : "bg-white text-slate-600 border-slate-200"
-          }`}
-        >
-          근로자 대시보드 (OTP 출퇴근 & 온체인 이력 조회)
-        </button>
-      </div>
-
-      {/* 실시간 온체인 근무 시간 & 주휴수당 게이지 카드 */}
-      <div className="mb-6 p-5 bg-white border border-blue-100 rounded-2xl shadow-sm">
-        <div className="flex justify-between items-center mb-3">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="text-blue-600 w-5 h-5" />
-            <h3 className="font-bold text-slate-800 text-sm">
-              계약 #{contractIdInput} 실시간 온체인 근무 시간 현황
-            </h3>
-          </div>
-          <button
-            onClick={() => fetchContractDetails(contractIdInput)}
-            className="text-xs text-blue-600 hover:underline font-semibold"
-          >
-            새로고침
-          </button>
-        </div>
-
-        {activeContractInfo ? (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-emerald-50/30 text-slate-800 py-6 px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto">
+        {/* 히어로 헤더 */}
+        <header className="bg-gradient-to-r from-[#0F2A4A] via-[#1E3A8A] to-[#0F2A4A] text-white rounded-3xl p-6 shadow-xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4 text-center">
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <p className="text-xs text-slate-400">누적 근무 시간</p>
-                <p className="text-lg font-black text-blue-900 mt-1">
-                  {Math.floor(activeContractInfo.accumulatedMinutes / 60)}시간 {activeContractInfo.accumulatedMinutes % 60}분
-                </p>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <p className="text-xs text-slate-400">주휴수당 충족 (주 15h)</p>
-                <p className={`text-sm font-bold mt-1.5 ${activeContractInfo.isHolidayPayEligible ? "text-emerald-600" : "text-amber-500"}`}>
-                  {activeContractInfo.isHolidayPayEligible ? "✓ 달성 완료 (+20%)" : `${Math.max(0, 15 - Math.floor(activeContractInfo.accumulatedMinutes / 60))}시간 부족`}
-                </p>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <p className="text-xs text-slate-400">실시간 누적 급여</p>
-                <p className="text-lg font-black text-emerald-600 mt-1 font-mono">
-                  {Math.floor((Number(activeContractInfo.accumulatedMinutes) * Number(ethers.formatEther(activeContractInfo.hourlyWage))) / 60).toLocaleString()} KRWT
-                </p>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <p className="text-xs text-slate-400">계약 상태</p>
-                <p className="text-sm font-bold mt-1.5 text-slate-700">
-                  {activeContractInfo.status === 1 ? "🟢 예치 완료 (근무 중)" : activeContractInfo.status === 2 ? "🏁 정산 완료" : "대기"}
-                </p>
-              </div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-300 text-[11px] font-bold tracking-wide mb-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Sepolia Testnet · AI Escrow
             </div>
-
-            {/* 주휴수당 프로그레스 바 */}
-            <div>
-              <div className="flex justify-between text-xs text-slate-500 mb-1">
-                <span>주휴수당 달성률 (목표: 900분 / 15시간)</span>
-                <span className="font-bold text-blue-900">
-                  {Math.min(100, Math.floor((activeContractInfo.accumulatedMinutes / 900) * 100))}%
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
-                <div
-                  className="bg-blue-600 h-3 rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, (activeContractInfo.accumulatedMinutes / 900) * 100)}%` }}
-                ></div>
-              </div>
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-2.5">
+              <span className="p-2 bg-white/10 rounded-2xl">
+                <ShieldCheck className="text-emerald-400 w-7 h-7" />
+              </span>
+              WorkChain <span className="text-blue-200 font-bold text-lg sm:text-xl">(알바체인)</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100/80 mt-1.5">
+              AI 근로계약 검증과 스마트 컨트랙트 에스크로 기반 안심 정산 플랫폼
+            </p>
           </div>
-        ) : (
-          <div className="py-4 text-center text-xs text-slate-400">
-            계약 정보를 불러오는 중입니다... 위의 [새로고침]을 눌러보세요.
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={() => setIsScannerOpen(true)}
+              className="flex items-center gap-1.5 bg-gradient-to-r from-violet-500 to-indigo-500 hover:from-violet-600 hover:to-indigo-600 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-md transition active:scale-[0.98]"
+            >
+              <Sparkles className="w-4 h-4" /> AI 계약서 진단기
+            </button>
+
+            {account ? (
+              <div className="flex items-center gap-2 bg-white/10 backdrop-blur border border-white/15 px-3 py-1.5 rounded-xl">
+                <div className="text-right">
+                  <span className="text-[11px] bg-emerald-400/20 text-emerald-200 px-2 py-0.5 rounded-full font-mono font-semibold">
+                    {account.slice(0, 6)}...{account.slice(-4)}
+                  </span>
+                  <p className="text-xs text-white mt-0.5 font-bold font-mono">
+                    {Number(balance).toLocaleString()} KRWT
+                  </p>
+                </div>
+                <button
+                  onClick={switchWallet}
+                  className="bg-white/15 hover:bg-white/25 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold transition"
+                >
+                  계정 전환
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={connectWallet}
+                className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md transition active:scale-[0.98]"
+              >
+                메타마스크 지갑 연결
+              </button>
+            )}
+
+            <button
+              onClick={handleFaucet}
+              className="bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs px-3 py-2.5 rounded-xl font-semibold transition"
+            >
+              + 테스트 KRWT 충전
+            </button>
+          </div>
+        </header>
+
+        {/* 상태 알림창 */}
+        {statusMsg && (
+          <div className="my-5 p-3.5 bg-white border border-blue-100 border-l-4 border-l-blue-600 text-slate-800 rounded-2xl text-sm shadow-md flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-blue-600 flex-shrink-0" />
+            <span className="font-medium">{statusMsg}</span>
           </div>
         )}
-      </div>
 
-      {/* 고용주 뷰 */}
-      {activeTab === "employer" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* 계약 생성 카드 */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
-              <FileText className="text-blue-600" /> 신규 근로계약 등록 & 에스크로 예치
-            </h2>
-            <form onSubmit={handleCreateContract} className="space-y-4 text-sm">
-              {/* PDF 업로드 & AI 검증 영역 */}
-              <div className="p-3.5 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl">
-                <label className="block text-xs font-bold text-slate-700 mb-2">
-                  1단계: PDF 근로계약서 AI 규정 검증 (필수)
-                </label>
-                <label className="flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-white border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-100 transition text-xs font-semibold text-slate-700">
-                  <Upload className="w-4 h-4 text-blue-600" />
-                  <span>{isVerifyingPdf ? "AI가 PDF를 분석 중입니다..." : pdfFileName || "PDF 계약서 파일 선택"}</span>
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    onChange={handleVerifyPdf}
-                    disabled={isVerifyingPdf}
-                    className="hidden"
-                  />
-                </label>
+        {/* 세그먼트 탭 네비게이션 */}
+        <div className="bg-slate-200/75 p-1.5 rounded-2xl flex gap-2 my-6 shadow-inner">
+          <button
+            onClick={() => setActiveTab("employer")}
+            className={`flex-1 py-3 px-4 font-bold rounded-xl text-sm text-center transition-all ${
+              activeTab === "employer"
+                ? "bg-gradient-to-r from-[#0F2A4A] to-blue-800 text-white shadow-md"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+            }`}
+          >
+            👔 고용주 대시보드 (계약 생성 & OTP 발급)
+          </button>
+          <button
+            onClick={() => setActiveTab("worker")}
+            className={`flex-1 py-3 px-4 font-bold rounded-xl text-sm text-center transition-all ${
+              activeTab === "worker"
+                ? "bg-gradient-to-r from-[#0F2A4A] to-blue-800 text-white shadow-md"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+            }`}
+          >
+            🧑‍🍳 근로자 대시보드 (OTP 출퇴근 & 온체인 이력 조회)
+          </button>
+        </div>
 
-                {verifiedContract && (
-                  <div
-                    className={`mt-3 p-3 rounded-lg text-xs border ${
-                      verifiedContract.approved
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                        : "bg-red-50 border-red-200 text-red-900"
-                    }`}
-                  >
-                    <p className="font-bold">
-                      {verifiedContract.approved
-                        ? "✓ 근로기준법 준수 확인 (전자서명 발급 완료)"
-                        : "⛔ 근로기준법 위반 감지 (블록체인 등록 차단)"}
-                    </p>
-                    <p className="mt-1">{verifiedContract.analysis.summary}</p>
-                    {verifiedContract.analysis.violations?.length > 0 && (
-                      <ul className="mt-1.5 list-disc list-inside space-y-0.5 text-red-700">
-                        {verifiedContract.analysis.violations.map((v, i) => (
-                          <li key={i}>{v}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-
+        {/* 실시간 온체인 근무 시간 & 주휴수당 게이지 카드 */}
+        <div className="mb-6 p-6 bg-white/95 backdrop-blur border border-blue-100 rounded-3xl shadow-lg">
+          <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                <TrendingUp className="w-5 h-5" />
+              </span>
               <div>
-                <label className="block text-slate-600 mb-1">근로자 지갑 주소</label>
-                <input
-                  type="text"
-                  placeholder="0x..."
-                  value={workerAddr}
-                  onChange={(e) => setWorkerAddr(e.target.value)}
-                  className="w-full p-2.5 border rounded-lg font-mono text-xs"
-                  required
-                />
+                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                  계약 #{contractIdInput} 실시간 온체인 근무 현황
+                </h3>
+                <p className="text-[11px] text-slate-400">블록체인 에스크로 및 오프체인 누적 시간 동기화</p>
               </div>
-              <div>
-                <label className="block text-slate-600 mb-1">직무명 (AI 자동 추출)</label>
-                <input
-                  type="text"
-                  value={jobTitle}
-                  readOnly={!!verifiedContract?.approved}
-                  onChange={(e) => setJobTitle(e.target.value)}
-                  className="w-full p-2.5 border rounded-lg bg-slate-50"
-                  required
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-600 mb-1">약정 시급 (KRWT)</label>
-                  <input
-                    type="number"
-                    value={hourlyWage}
-                    readOnly={!!verifiedContract?.approved}
-                    onChange={(e) => setHourlyWage(e.target.value)}
-                    className="w-full p-2.5 border rounded-lg font-semibold bg-slate-50"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-600 mb-1">예상 근무시간 (h)</label>
-                  <input
-                    type="number"
-                    value={expectedHours}
-                    readOnly={!!verifiedContract?.approved}
-                    onChange={(e) => setExpectedHours(e.target.value)}
-                    className="w-full p-2.5 border rounded-lg font-semibold bg-slate-50"
-                    required
-                  />
-                </div>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-lg text-xs text-slate-500">
-                💡 총 예치 필요액: 약 {(Number(hourlyWage) * Number(expectedHours) * 1.2).toLocaleString()} KRWT (주휴수당 20% 버퍼 포함)
-              </div>
-              <button
-                type="submit"
-                disabled={loading || !verifiedContract?.approved}
-                className={`w-full py-3 font-bold rounded-lg shadow transition ${
-                  verifiedContract?.approved
-                    ? "bg-blue-600 hover:bg-blue-700 text-white"
-                    : "bg-slate-300 text-slate-500 cursor-not-allowed"
-                }`}
-              >
-                {loading
-                  ? "처리 중..."
-                  : verifiedContract?.approved
-                  ? "에스크로 예치 및 계약 체결"
-                  : "PDF 검증 통과 후 등록 가능"}
-              </button>
-            </form>
+            </div>
+            <button
+              onClick={() => fetchContractDetails(contractIdInput)}
+              className="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-xl font-bold transition"
+            >
+              ↻ 새로고침
+            </button>
           </div>
 
-          {/* OTP 생성 및 정산 카드 */}
-          <div className="space-y-6">
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-center">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center justify-center gap-2 mb-2">
-                <KeyRound className="text-blue-600" /> 매장 6자리 출퇴근 OTP 발급
-              </h2>
-              <p className="text-xs text-slate-500 mb-4">알바생이 출근했을 때 화면의 번호를 불러주세요.</p>
-              {generatedOtp ? (
-                <div className="my-4 py-4 bg-blue-50 border-2 border-dashed border-blue-400 rounded-xl">
-                  <span className="text-4xl font-mono font-black tracking-widest text-blue-900">{generatedOtp}</span>
-                  <p className="text-xs text-blue-600 mt-1">유효시간: 3분</p>
+          {activeContractInfo ? (
+            <div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 mb-5 text-center">
+                <div className="p-3.5 bg-blue-50/70 border border-blue-100 rounded-2xl">
+                  <p className="text-[11px] font-semibold text-blue-700/70">누적 근무 시간</p>
+                  <p className="text-lg font-black text-blue-950 mt-1">
+                    {Math.floor(activeContractInfo.accumulatedMinutes / 60)}시간 {activeContractInfo.accumulatedMinutes % 60}분
+                  </p>
                 </div>
-              ) : (
-                <div className="my-4 py-6 bg-slate-100 rounded-xl text-slate-400 text-sm">생성 버튼을 눌러주세요</div>
-              )}
-              <button onClick={handleGenerateOtp} className="px-6 py-2.5 bg-slate-900 hover:bg-black text-white font-semibold rounded-lg text-sm">
-                새 6자리 OTP 발급
-              </button>
+                <div className="p-3.5 bg-emerald-50/70 border border-emerald-100 rounded-2xl">
+                  <p className="text-[11px] font-semibold text-emerald-700/70">주휴수당 충족 (주 15h)</p>
+                  <p className={`text-sm font-extrabold mt-1.5 ${activeContractInfo.isHolidayPayEligible ? "text-emerald-600" : "text-amber-600"}`}>
+                    {activeContractInfo.isHolidayPayEligible
+                      ? "✓ 달성 완료 (+20%)"
+                      : `${Math.max(0, 15 - Math.floor(activeContractInfo.accumulatedMinutes / 60))}시간 부족`}
+                  </p>
+                </div>
+                <div className="p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-2xl">
+                  <p className="text-[11px] font-semibold text-indigo-700/70">실시간 누적 급여</p>
+                  <p className="text-lg font-black text-indigo-900 mt-1 font-mono">
+                    {Math.floor((Number(activeContractInfo.accumulatedMinutes) * Number(ethers.formatEther(activeContractInfo.hourlyWage))) / 60).toLocaleString()} KRWT
+                  </p>
+                </div>
+                <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
+                  <p className="text-[11px] font-semibold text-slate-500">계약 상태</p>
+                  <p className="text-sm font-extrabold mt-1.5 text-slate-800">
+                    {activeContractInfo.status === 1
+                      ? "🟢 예치 완료 (근무 중)"
+                      : activeContractInfo.status === 2
+                      ? "🏁 정산 완료"
+                      : "대기"}
+                  </p>
+                </div>
+              </div>
+
+              {/* 주휴수당 프로그레스 바 */}
+              <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                <div className="flex justify-between text-xs text-slate-600 mb-1.5">
+                  <span className="font-semibold">주휴수당 달성률 (목표: 900분 / 15시간)</span>
+                  <span className="font-black text-blue-900">
+                    {Math.min(100, Math.floor((activeContractInfo.accumulatedMinutes / 900) * 100))}%
+                  </span>
+                </div>
+                <div className="w-full bg-slate-200/80 rounded-full h-3 overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 h-3 rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, (activeContractInfo.accumulatedMinutes / 900) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="py-5 text-center text-xs text-slate-400">
+              계약 정보를 불러오는 중입니다... 위의 [새로고침]을 눌러보세요.
+            </div>
+          )}
+        </div>
+
+        {/* 고용주 뷰 */}
+        {activeTab === "employer" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* 계약 생성 카드 */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-lg transition">
+              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2.5 mb-5">
+                <span className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                  <FileText className="w-5 h-5" />
+                </span>
+                신규 근로계약 등록 & 에스크로 예치
+              </h2>
+              <form onSubmit={handleCreateContract} className="space-y-4 text-sm">
+                {/* PDF 업로드 & AI 검증 영역 */}
+                <div className="p-4 bg-gradient-to-br from-slate-50 to-blue-50/40 border-2 border-dashed border-blue-200 rounded-2xl">
+                  <label className="block text-xs font-bold text-slate-700 mb-2">
+                    1단계: PDF 근로계약서 AI 규정 검증 (필수)
+                  </label>
+                  <label className="flex items-center justify-center gap-2 w-full py-3 px-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-300 transition text-xs font-bold text-slate-700 shadow-sm">
+                    <Upload className="w-4 h-4 text-blue-600" />
+                    <span>{isVerifyingPdf ? "AI가 PDF를 분석 중입니다..." : pdfFileName || "PDF 계약서 파일 선택"}</span>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      onChange={handleVerifyPdf}
+                      disabled={isVerifyingPdf}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {verifiedContract && (
+                    <div
+                      className={`mt-3 p-3.5 rounded-xl text-xs border ${
+                        verifiedContract.approved
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                          : "bg-red-50 border-red-200 text-red-900"
+                      }`}
+                    >
+                      <p className="font-bold">
+                        {verifiedContract.approved
+                          ? "✓ 근로기준법 준수 확인 (전자서명 발급 완료)"
+                          : "⛔ 근로기준법 위반 감지 (블록체인 등록 차단)"}
+                      </p>
+                      <p className="mt-1 leading-relaxed">{verifiedContract.analysis.summary}</p>
+                      {verifiedContract.analysis.violations?.length > 0 && (
+                        <ul className="mt-1.5 list-disc list-inside space-y-0.5 text-red-700">
+                          {verifiedContract.analysis.violations.map((v, i) => (
+                            <li key={i}>{v}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">근로자 지갑 주소</label>
+                  <input
+                    type="text"
+                    placeholder="0x..."
+                    value={workerAddr}
+                    onChange={(e) => setWorkerAddr(e.target.value)}
+                    className="w-full p-2.5 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">직무명 (AI 자동 추출)</label>
+                  <input
+                    type="text"
+                    value={jobTitle}
+                    readOnly={!!verifiedContract?.approved}
+                    onChange={(e) => setJobTitle(e.target.value)}
+                    className="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">약정 시급 (KRWT)</label>
+                    <input
+                      type="number"
+                      value={hourlyWage}
+                      readOnly={!!verifiedContract?.approved}
+                      onChange={(e) => setHourlyWage(e.target.value)}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl font-bold bg-slate-50"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">예상 근무시간 (h)</label>
+                    <input
+                      type="number"
+                      value={expectedHours}
+                      readOnly={!!verifiedContract?.approved}
+                      onChange={(e) => setExpectedHours(e.target.value)}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl font-bold bg-slate-50"
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="p-3.5 bg-blue-50/70 border border-blue-100 rounded-xl text-xs text-blue-900 font-medium">
+                  💡 총 예치 필요액: 약 {(Number(hourlyWage) * Number(expectedHours) * 1.2).toLocaleString()} KRWT (주휴수당 20% 버퍼 포함)
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading || !verifiedContract?.approved}
+                  className={`w-full py-3.5 font-bold rounded-xl shadow-md transition active:scale-[0.99] ${
+                    verifiedContract?.approved
+                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                      : "bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
+                  }`}
+                >
+                  {loading
+                    ? "처리 중..."
+                    : verifiedContract?.approved
+                    ? "에스크로 예치 및 계약 체결"
+                    : "PDF 검증 통과 후 등록 가능"}
+                </button>
+              </form>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-2">
-                <Coins className="text-amber-500" /> 계약 종료 및 급여 자동 정산
+            {/* OTP 생성 및 정산 카드 */}
+            <div className="space-y-6">
+              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-lg transition text-center">
+                <h2 className="text-lg font-extrabold text-slate-900 flex items-center justify-center gap-2 mb-1.5">
+                  <span className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                    <KeyRound className="w-5 h-5" />
+                  </span>
+                  매장 6자리 출퇴근 OTP 발급
+                </h2>
+                <p className="text-xs text-slate-500 mb-4">알바생 출근 또는 퇴근 시 화면의 번호를 안내해 주세요.</p>
+                {generatedOtp ? (
+                  <div className="my-4 py-5 bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-dashed border-blue-400 rounded-2xl shadow-inner">
+                    <span className="text-4xl font-mono font-black tracking-[0.25em] text-blue-950">{generatedOtp}</span>
+                    <p className="text-xs text-blue-600 font-semibold mt-1.5">⏱ 유효시간: 3분 (1회 사용 시 자동 폐기)</p>
+                  </div>
+                ) : (
+                  <div className="my-4 py-7 bg-slate-50 border border-slate-200/80 rounded-2xl text-slate-400 text-sm">
+                    아래 버튼을 눌러 6자리 OTP를 생성하세요
+                  </div>
+                )}
+                <button
+                  onClick={handleGenerateOtp}
+                  className="w-full py-3 bg-gradient-to-r from-slate-800 to-slate-950 hover:from-slate-900 hover:to-black text-white font-bold rounded-xl text-sm shadow-md transition active:scale-[0.99]"
+                >
+                  새 6자리 OTP 발급
+                </button>
+              </div>
+
+              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-lg transition">
+                <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-2">
+                  <span className="p-2 bg-amber-50 text-amber-500 rounded-xl">
+                    <Coins className="w-5 h-5" />
+                  </span>
+                  계약 종료 및 급여 자동 정산
+                </h2>
+                <p className="text-xs text-slate-500 mb-4">
+                  누적 근무 시간에 따라 근로자에게 즉시 이체되고 남은 예치금은 자동 환급됩니다.
+                </p>
+                <div className="flex gap-2.5">
+                  <input
+                    type="number"
+                    placeholder="계약 ID"
+                    value={contractIdInput}
+                    onChange={(e) => setContractIdInput(e.target.value)}
+                    className="w-24 p-2.5 border border-slate-200 rounded-xl text-sm text-center font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  />
+                  <button
+                    onClick={handleSettleWage}
+                    disabled={loading}
+                    className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-xl text-sm shadow-md transition active:scale-[0.99]"
+                  >
+                    주휴수당 포함 자동 정산 실행
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 근로자 뷰 */}
+        {activeTab === "worker" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* OTP 출퇴근 체크인 카드 */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-lg transition">
+              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-1.5">
+                <span className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                  <Clock className="w-5 h-5" />
+                </span>
+                현장 6자리 OTP 출퇴근 체크인
               </h2>
-              <div className="flex gap-2 mb-3">
-                <input
-                  type="number"
-                  placeholder="계약 ID"
-                  value={contractIdInput}
-                  onChange={(e) => setContractIdInput(e.target.value)}
-                  className="w-24 p-2 border rounded-lg text-sm text-center font-bold"
-                />
+              <p className="text-xs text-slate-500 mb-4">
+                출근 시 1회, 퇴근 시 새 OTP로 1회 인증하면 실제 근무 시간이 자동 누적됩니다.
+              </p>
+
+              {/* 현재 출근/퇴근 상태 배지 */}
+              <div
+                className={`mb-4 p-3.5 rounded-2xl text-xs font-bold border ${
+                  activeCheckInAt
+                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                    : "bg-slate-50 text-slate-600 border-slate-200"
+                }`}
+              >
+                {activeCheckInAt
+                  ? `🟢 현재 근무 중 (출근 시각: ${new Date(activeCheckInAt).toLocaleTimeString("ko-KR")})`
+                  : "⚪ 출근 대기 중 (사장님께 출근 OTP를 받아 입력하세요)"}
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">참여 중인 계약 ID</label>
+                  <input
+                    type="number"
+                    value={contractIdInput}
+                    onChange={(e) => setContractIdInput(e.target.value)}
+                    className="w-full p-2.5 border border-slate-200 rounded-xl text-sm font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">인증번호 6자리</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    placeholder="예: 482910"
+                    value={inputOtp}
+                    onChange={(e) => setInputOtp(e.target.value)}
+                    className="w-full p-3 border border-slate-200 rounded-2xl text-center font-mono text-2xl tracking-[0.25em] font-black focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* 상태에 따라 바뀌는 출근/퇴근 버튼 */}
+                <button
+                  onClick={handleVerifyOtp}
+                  disabled={loading}
+                  className={`w-full py-3.5 font-bold rounded-xl shadow-md text-sm transition text-white active:scale-[0.99] ${
+                    activeCheckInAt
+                      ? "bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+                      : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                  }`}
+                >
+                  {loading
+                    ? "처리 중..."
+                    : activeCheckInAt
+                    ? "퇴근 OTP 인증 및 근무시간 자동 기록"
+                    : "출근 OTP 인증 시작"}
+                </button>
+
                 <button
                   onClick={handleSettleWage}
                   disabled={loading}
-                  className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-sm shadow"
+                  className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-xl shadow-md text-sm transition active:scale-[0.99]"
                 >
-                  주휴수당 포함 자동 정산 실행
+                  💰 급여 직접 정산 청구 (고용주 미정산 시)
                 </button>
               </div>
-              <p className="text-xs text-slate-400">누적 근무 시간에 따라 근로자에게 즉시 이체되고 남은 예치금은 환급됩니다.</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 근로자 뷰 */}
-      {activeTab === "worker" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* OTP 출퇴근 체크인 카드 */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-2">
-              <Clock className="text-blue-600" /> 현장 6자리 OTP 출퇴근 체크인
-            </h2>
-            <p className="text-xs text-slate-500 mb-4">
-                출근 시 1회, 퇴근 시 새 OTP로 1회 인증하면 실제 근무 시간이 자동 누적됩니다.
-            </p>
-
-  {/* 👇 현재 출근/퇴근 상태 배지 추가 */}
-  <div
-    className={`mb-4 p-3 rounded-lg text-xs font-semibold border ${
-      activeCheckInAt
-        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-        : "bg-slate-50 text-slate-600 border-slate-200"
-    }`}
-  >
-    {activeCheckInAt
-      ? `🟢 현재 근무 중 (출근 시각: ${new Date(activeCheckInAt).toLocaleTimeString("ko-KR")})`
-      : "⚪ 출근 대기 중 (사장님께 출근 OTP를 받아 입력하세요)"}
-  </div>
-
-  <div className="space-y-3">
-    <div>
-      <label className="block text-xs text-slate-500 mb-1">참여 중인 계약 ID</label>
-      <input
-        type="number"
-        value={contractIdInput}
-        onChange={(e) => setContractIdInput(e.target.value)}
-        className="w-full p-2.5 border rounded-lg text-sm font-bold"
-      />
-    </div>
-    <div>
-      <label className="block text-xs text-slate-500 mb-1">인증번호 6자리</label>
-      <input
-        type="text"
-        maxLength={6}
-        placeholder="예: 482910"
-        value={inputOtp}
-        onChange={(e) => setInputOtp(e.target.value)}
-        className="w-full p-3 border rounded-lg text-center font-mono text-2xl tracking-widest font-black"
-      />
-    </div>
-
-    {/* 👇 상태에 따라 바뀌는 출근/퇴근 버튼 */}
-    <button
-      onClick={handleVerifyOtp}
-      disabled={loading}
-      className={`w-full py-3 font-bold rounded-lg shadow text-sm transition text-white ${
-        activeCheckInAt
-          ? "bg-indigo-600 hover:bg-indigo-700"
-          : "bg-blue-600 hover:bg-blue-700"
-      }`}
-    >
-      {loading
-        ? "처리 중..."
-        : activeCheckInAt
-        ? "퇴근 OTP 인증 및 근무시간 자동 기록"
-        : "출근 OTP 인증 시작"}
-    </button>
-
-    <button
-      onClick={handleSettleWage}
-      disabled={loading}
-      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow text-sm transition"
-    >
-      💰 급여 직접 정산 청구 (고용주 미정산 시)
-    </button>
-    <button
-      onClick={handleDemoRewind}
-      disabled={loading}
-      className="w-full py-2 border border-dashed border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg text-xs transition"
-    >
-      🧪 [시연용] 16시간 전 출근으로 시간 경과 적용
-    </button>
-  </div>
-</div>
-
-
-          {/* 온체인 경력 이력서 조회 카드 */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Award className="text-indigo-600" /> 온체인 근무 이력서 (가스비 0원)
-              </h2>
-              <button onClick={handleFetchHistory} className="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-semibold">
-                새로고침
-              </button>
-            </div>
-            {workerHistory.length > 0 ? (
-              <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                {workerHistory.map((item, idx) => (
-                  <div key={idx} className="p-3 bg-slate-50 border rounded-xl text-xs space-y-1">
-                    <div className="flex justify-between items-center font-bold text-slate-800">
-                      <span>{item.jobTitle}</span>
-                      <span className="text-emerald-600 font-mono">{ethers.formatEther(item.settledWage)} KRWT</span>
-                    </div>
-                    <p className="text-slate-500">누적 근무: {Number(item.totalWorkedMinutes)}분 ({Number(item.totalWorkedHours)}시간)</p>
-                    <p className="text-slate-400 font-mono text-[10px]">고용주: {item.employer.slice(0, 10)}...</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="py-12 text-center text-slate-400 text-xs">
-                정산 완료된 온체인 근무 이력이 없습니다.<br />고용주 화면에서 정산을 실행한 뒤 새로고침을 눌러보세요.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* AI 계약서 독소조항 스캐너 모달 */}
-      {isScannerOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-4 border-b">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="text-purple-600 w-5 h-5" /> AI 근로계약서 독소조항 정밀 진단기
-              </h2>
-              <button onClick={() => setIsScannerOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
-            <div className="mt-4 space-y-4">
-              <div className="flex justify-between items-center">
-                <label className="text-xs font-semibold text-slate-600">계약서 본문 또는 특약 조항 입력</label>
+            {/* 온체인 경력 이력서 조회 카드 */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-lg transition">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <span className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <Award className="w-5 h-5" />
+                  </span>
+                  온체인 근무 이력서 <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">가스비 0원</span>
+                </h2>
                 <button
-                  onClick={loadSampleContract}
-                  className="text-xs text-purple-600 hover:text-purple-800 font-semibold underline"
+                  onClick={handleFetchHistory}
+                  className="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl font-bold transition"
                 >
-                  📋 (시연용) 불공정 알바 계약서 샘플 불러오기
+                  ↻ 새로고침
                 </button>
               </div>
-
-              <textarea
-                rows={6}
-                value={contractInputText}
-                onChange={(e) => setContractInputText(e.target.value)}
-                placeholder="근로계약서 문구를 붙여넣거나 위의 샘플 버튼을 눌러보세요."
-                className="w-full p-3 border rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none"
-              />
-
-              <button
-                onClick={handleRunAiScan}
-                disabled={isScanning}
-                className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-xl text-sm shadow transition"
-              >
-                {isScanning ? "노동법 판례 분석 중..." : "AI 정밀 법률 스캔 시작"}
-              </button>
-
-              {/* 스캔 결과 출력 */}
-              {scanResult && (
-                <div className="mt-6 space-y-4 border-t pt-4">
-                  <div className="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-2xl">
-                    <div>
-                      <span className="text-xs font-bold text-red-600 uppercase tracking-wider">법률 위험도 진단</span>
-                      <h4 className="text-base font-extrabold text-red-950 mt-0.5">{scanResult.summary}</h4>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-3xl font-black text-red-600">{scanResult.riskScore}</span>
-                      <span className="text-xs text-red-400 block font-bold">/ 100점 (위험)</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <h5 className="text-xs font-bold text-slate-700">검출된 불공정 독소조항 상세 분석</h5>
-                    {scanResult.toxicClauses.map((clause, idx) => (
-                      <div key={idx} className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 text-xs">
-                        <div className="flex items-center gap-1.5 text-red-600 font-bold">
-                          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                          <span>{clause.lawReference}</span>
-                        </div>
-                        {/* unescaped entity 경고 해결: HTML 엔티티 &quot; 사용 */}
-                        <div className="bg-white p-2.5 rounded-lg border text-red-800 font-mono text-[11px] line-through">
-                          &quot;{clause.detectedText}&quot;
-                        </div>
-                        <p className="text-slate-600 leading-relaxed">{clause.explanation}</p>
-                        <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900">
-                          <span className="font-bold block mb-0.5">💡 추천 표준 조항:</span>
-                          {clause.recommendation}
-                        </div>
+              {workerHistory.length > 0 ? (
+                <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                  {workerHistory.map((item, idx) => (
+                    <div key={idx} className="p-4 bg-gradient-to-r from-slate-50 to-indigo-50/40 border border-indigo-100 rounded-2xl text-xs space-y-1.5">
+                      <div className="flex justify-between items-center font-extrabold text-slate-900 text-sm">
+                        <span>{item.jobTitle}</span>
+                        <span className="text-emerald-600 font-mono">{ethers.formatEther(item.settledWage)} KRWT</span>
                       </div>
-                    ))}
-                  </div>
+                      <p className="text-slate-600 font-medium">
+                        누적 근무: {Number(item.totalWorkedMinutes)}분 ({Number(item.totalWorkedHours)}시간)
+                      </p>
+                      <p className="text-slate-400 font-mono text-[10px]">고용주: {item.employer.slice(0, 10)}...</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-16 text-center text-slate-400 text-xs bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+                  정산 완료된 온체인 근무 이력이 없습니다.<br />정산을 실행한 뒤 새로고침을 눌러보세요.
                 </div>
               )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* AI 계약서 독소조항 스캐너 모달 */}
+        {isScannerOpen && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center pb-4 border-b border-slate-100">
+                <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <Sparkles className="text-purple-600 w-5 h-5" /> AI 근로계약서 독소조항 정밀 진단기
+                </h2>
+                <button onClick={() => setIsScannerOpen(false)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-4">
+                <div className="flex justify-between items-center">
+                  <label className="text-xs font-semibold text-slate-600">계약서 본문 또는 특약 조항 입력</label>
+                  <button
+                    onClick={loadSampleContract}
+                    className="text-xs text-purple-600 hover:text-purple-800 font-semibold underline"
+                  >
+                    📋 (시연용) 불공정 알바 계약서 샘플 불러오기
+                  </button>
+                </div>
+
+                <textarea
+                  rows={6}
+                  value={contractInputText}
+                  onChange={(e) => setContractInputText(e.target.value)}
+                  placeholder="근로계약서 문구를 붙여넣거나 위의 샘플 버튼을 눌러보세요."
+                  className="w-full p-3 border border-slate-200 rounded-2xl text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                />
+
+                <button
+                  onClick={handleRunAiScan}
+                  disabled={isScanning}
+                  className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition"
+                >
+                  {isScanning ? "노동법 판례 분석 중..." : "AI 정밀 법률 스캔 시작"}
+                </button>
+
+                {/* 스캔 결과 출력 */}
+                {scanResult && (
+                  <div className="mt-6 space-y-4 border-t pt-4">
+                    <div className="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-2xl">
+                      <div>
+                        <span className="text-xs font-bold text-red-600 uppercase tracking-wider">법률 위험도 진단</span>
+                        <h4 className="text-base font-extrabold text-red-950 mt-0.5">{scanResult.summary}</h4>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-3xl font-black text-red-600">{scanResult.riskScore}</span>
+                        <span className="text-xs text-red-400 block font-bold">/ 100점 (위험)</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h5 className="text-xs font-bold text-slate-700">검출된 불공정 독소조항 상세 분석</h5>
+                      {scanResult.toxicClauses.map((clause, idx) => (
+                        <div key={idx} className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 text-xs">
+                          <div className="flex items-center gap-1.5 text-red-600 font-bold">
+                            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                            <span>{clause.lawReference}</span>
+                          </div>
+                          <div className="bg-white p-2.5 rounded-lg border text-red-800 font-mono text-[11px] line-through">
+                            &quot;{clause.detectedText}&quot;
+                          </div>
+                          <p className="text-slate-600 leading-relaxed">{clause.explanation}</p>
+                          <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900">
+                            <span className="font-bold block mb-0.5">💡 추천 표준 조항:</span>
+                            {clause.recommendation}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
