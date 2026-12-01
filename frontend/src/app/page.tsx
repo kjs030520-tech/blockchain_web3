@@ -338,10 +338,13 @@ export default function WorkChainHome() {
         s
       );
       await tx.wait();
+      const nextId = await escrowContract.nextContractId();
+      const newContractId = String(Math.max(1, Number(nextId) - 1));
+      setContractIdInput(newContractId);
 
-      setStatusMsg("✓ 스마트 컨트랙트 에스크로 예치 성공! (계약 활성화됨)");
+      setStatusMsg(`✓ 계약 #${newContractId} 에스크로 예치 성공! (자동 전환됨)`);
       loadBalance(account, provider);
-      fetchContractDetails(contractIdInput, provider);
+      fetchContractDetails(newContractId, provider);
     } catch (err: any) {
       setStatusMsg("계약 생성 실패: " + (err.reason || err.message));
     } finally {
@@ -610,12 +613,50 @@ const handleGenerateOtp = async () => {
                 <p className="text-[11px] text-slate-400">블록체인 에스크로 및 오프체인 누적 시간 동기화</p>
               </div>
             </div>
-            <button
-              onClick={() => fetchContractDetails(contractIdInput)}
-              className="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-xl font-bold transition"
-            >
-              ↻ 새로고침
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prev = Math.max(1, Number(contractIdInput) - 1);
+                    setContractIdInput(String(prev));
+                    fetchContractDetails(String(prev));
+                  }}
+                  className="px-2 py-1 text-xs font-bold text-slate-600 hover:text-blue-700 hover:bg-white rounded-lg transition"
+                >
+                  ◀
+                </button>
+                <span className="text-xs font-bold text-slate-500 pl-1.5">계약 #</span>
+                <input
+                  type="number"
+                  min="1"
+                  value={contractIdInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setContractIdInput(val);
+                    if (Number(val) >= 1) fetchContractDetails(val);
+                  }}
+                  className="w-10 text-center bg-transparent text-xs font-black text-blue-900 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = Math.max(1, Number(contractIdInput) + 1);
+                    setContractIdInput(String(next));
+                    fetchContractDetails(String(next));
+                  }}
+                  className="px-2 py-1 text-xs font-bold text-slate-600 hover:text-blue-700 hover:bg-white rounded-lg transition"
+                >
+                  ▶
+                </button>
+              </div>
+              <button
+                onClick={() => fetchContractDetails(contractIdInput)}
+                className="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-2 rounded-xl font-bold transition"
+              >
+                ↻ 새로고침
+              </button>
+            </div>
           </div>
 
           {activeContractInfo ? (
