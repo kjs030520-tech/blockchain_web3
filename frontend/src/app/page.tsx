@@ -22,6 +22,7 @@ const KRWT_ABI = [
   "function name() view returns (string)",
   "function symbol() view returns (string)",
   "function decimals() view returns (uint8)",
+  "function nonces(address owner) view returns (uint256)",
   "function balanceOf(address account) view returns (uint256)",
   "function approve(address spender, uint256 amount) returns (bool)",
   "function allowance(address owner, address spender) view returns (uint256)",
@@ -33,6 +34,7 @@ const ESCROW_ABI = [
   "function recordVerifiedHours(uint256 _contractId, uint256 _minutesToAdd)",
   "function settleWage(uint256 _contractId, uint256 _totalMinutes, bytes _serverSignature)",
   "function getWorkerHistory(address _worker) view returns (tuple(uint256 contractId, address employer, string jobTitle, uint256 totalWorkedHours, uint256 totalWorkedMinutes, uint256 settledWage, uint256 completedDate, bytes32 contractHash)[])",
+  "function createAndFundContractWithPermit(address _worker, bytes32 _contractHash, string _jobTitle, uint256 _hourlyWage, uint256 _expectedHours, bytes _aiSignature, uint256 _deadline, uint8 _v, bytes32 _r, bytes32 _s) returns (uint256)",
   "function getContract(uint256 _contractId) view returns (tuple(address employer, uint40 createdAt, uint40 completedAt, bool isHolidayPayEligible, uint8 status, address worker, uint64 contractId, uint32 accumulatedMinutes, uint96 hourlyWage, uint96 totalEscrowFunded, uint96 settledAmount, bytes32 contractHash, string jobTitle))",
   "function nextContractId() view returns (uint256)"
 ];
@@ -289,16 +291,51 @@ export default function WorkChainHome() {
       const tokenContract = new ethers.Contract(KRWT_ADDR, KRWT_ABI, signer);
       const escrowContract = new ethers.Contract(ESCROW_ADDR, ESCROW_ABI, signer);
 
-      const approveTx = await tokenContract.approve(ESCROW_ADDR, escrowTotal);
-      await approveTx.wait();
+      setStatusMsg("가스비 없는 Permit 서명 요청 중... (1/2)");
+      const network = await provider.getNetwork();
+      const nonce = await tokenContract.nonces(account);
+      const deadline = Math.floor(Date.now() / 1000) + 60 * 20; // 20분 유효
 
-      const tx = await escrowContract.createAndFundContract(
+      const domain = {
+        name: "Mock Korean Won Tether",
+        version: "1",
+        chainId: network.chainId,
+        verifyingContract: KRWT_ADDR,
+      };
+      const types = {
+        Permit: [
+          { name: "owner", type: "address" },
+          { name: "spender", type: "address" },
+          { name: "value", type: "uint256" },
+          { name: "nonce", type: "uint256" },
+          { name: "deadline", type: "uint256" },
+        ],
+      };
+      const values = {
+        owner: account,
+        spender: ESCROW_ADDR,
+        value: escrowTotal,
+        nonce,
+        deadline,
+      };
+
+      // 1) 오프체인 무료 Permit 서명 (트랜잭션 아님 · 가스비 0원)
+      const permitSig = await signer.signTypedData(domain, types, values);
+      const { v, r, s } = ethers.Signature.from(permitSig);
+
+      // 2) 단 1번의 온체인 트랜잭션으로 출금 승인 + 계약 등록 + 에스크로 예치 일괄 처리
+      setStatusMsg("단일 트랜잭션으로 계약 체결 및 에스크로 예치 중... (2/2)");
+      const tx = await escrowContract.createAndFundContractWithPermit(
         workerAddr,
         verifiedContract.contractHash,
         jobTitle,
         wageWei,
         expectedHours,
-        verifiedContract.signature
+        verifiedContract.signature,
+        deadline,
+        v,
+        r,
+        s
       );
       await tx.wait();
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
-
+import {IERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Permit.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
@@ -74,6 +74,45 @@ contract LaborEscrow is ReentrancyGuard {
         uint256 _expectedHours,
         bytes calldata _aiSignature
     ) external nonReentrant returns (uint256) {
+        return _createAndFund(_worker, _contractHash, _jobTitle, _hourlyWage, _expectedHours, _aiSignature);
+    }
+
+    function createAndFundContractWithPermit(
+        address _worker,
+        bytes32 _contractHash,
+        string calldata _jobTitle,
+        uint256 _hourlyWage,
+        uint256 _expectedHours,
+        bytes calldata _aiSignature,
+        uint256 _deadline,
+        uint8 _v,
+        bytes32 _r,
+        bytes32 _s
+    ) external nonReentrant returns (uint256) {
+        uint256 baseWage = _expectedHours * _hourlyWage;
+        uint256 escrowAmount = baseWage + (baseWage / 5);
+
+        IERC20Permit(address(paymentToken)).permit(
+            msg.sender,
+            address(this),
+            escrowAmount,
+            _deadline,
+            _v,
+            _r,
+            _s
+        );
+
+        return _createAndFund(_worker, _contractHash, _jobTitle, _hourlyWage, _expectedHours, _aiSignature);
+    }
+
+    function _createAndFund(
+        address _worker,
+        bytes32 _contractHash,
+        string calldata _jobTitle,
+        uint256 _hourlyWage,
+        uint256 _expectedHours,
+        bytes calldata _aiSignature
+    ) internal returns (uint256) {
         require(_worker != address(0), "Worker address cannot be zero");
         require(_worker != msg.sender, "Employer and worker must be different");
         require(_contractHash != bytes32(0), "Invalid contract hash");
@@ -90,7 +129,7 @@ contract LaborEscrow is ReentrancyGuard {
         registeredHashes[_contractHash] = true;
 
         uint256 baseWage = _expectedHours * _hourlyWage;
-        uint256 escrowAmount = baseWage + (baseWage / 5); 
+        uint256 escrowAmount = baseWage + (baseWage / 5);
 
         require(
             paymentToken.transferFrom(msg.sender, address(this), escrowAmount),
@@ -123,7 +162,6 @@ contract LaborEscrow is ReentrancyGuard {
         emit ContractFunded(contractId, msg.sender, _worker, _contractHash, _jobTitle, escrowAmount);
         return contractId;
     }
-
     function recordVerifiedHours(uint256 _contractId, uint256 _minutesToAdd) external {
         ContractInfo storage c = contracts[_contractId];
         require(c.status == ContractStatus.Funded, "Contract is not active");
