@@ -58,6 +58,8 @@ contract LaborEscrow is ReentrancyGuard {
     event HoursRecorded(uint256 indexed contractId, uint256 addedMinutes, uint256 totalMinutes, bool isHolidayPayEligible);
     event WageSettled(uint256 indexed contractId, address indexed worker, uint256 workerPayout, uint256 employerRefund);
     event DisputeRaised(uint256 indexed contractId, string reasonCode);
+    event EscrowToppedUp(uint256 indexed contractId, uint256 addedAmount, uint256 newTotalFunded);
+    event DisputeResolved(uint256 indexed contractId, uint256 workerPayout, uint256 employerRefund);
 
     constructor(address _paymentToken, address _aiSigner) {
         require(_paymentToken != address(0), "Invalid token address");
@@ -228,7 +230,63 @@ contract LaborEscrow is ReentrancyGuard {
         c.status = ContractStatus.Disputed;
         emit DisputeRaised(_contractId, _reasonCode);
     }
+    function topUpEscrowWithPermit(
+        uint256 _contractId,
+        uint256 _amount,
+        uint256 _deadline,
+        uint8 _v,
+        bytes32 _r,
+        bytes32 _s
+    ) external nonReentrant {
+        ContractInfo storage c = contracts[_contractId];
+        require(c.status == ContractStatus.Funded, "Contract is not active");
+        require(msg.sender == c.employer, "Only employer can top up");
+        require(_amount > 0, "Amount must be positive");
+        require(uint256(c.totalEscrowFunded) + _amount <= type(uint96).max, "Escrow overflow");
 
+        IERC20Permit(address(paymentToken)).permit(
+            msg.sender,
+            address(this),
+            _amount,
+            _deadline,
+            _v,
+            _r,
+            _s
+        );
+        require(paymentToken.transferFrom(msg.sender, address(this), _amount), "Top-up transfer failed");
+
+        c.totalEscrowFunded += uint96(_amount);
+        emit EscrowToppedUp(_contractId, _amount, c.totalEscrowFunded);
+    }
+    function resolveDispute(
+        uint256 _contractId,
+        uint256 _workerPayout,
+        bytes calldata _arbiterSignature
+    ) external nonReentrant {
+        ContractInfo storage c = contracts[_contractId];
+        require(c.status == ContractStatus.Disputed, "Contract is not disputed");
+        require(_workerPayout <= c.totalEscrowFunded, "Payout exceeds escrow");
+
+        bytes32 payloadHash = keccak256(
+            abi.encodePacked("RESOLVE", _contractId, _workerPayout)
+        );
+        bytes32 ethSignedHash = MessageHashUtils.toEthSignedMessageHash(payloadHash);
+        require(ECDSA.recover(ethSignedHash, _arbiterSignature) == aiSigner, "Invalid arbiter signature");
+
+        uint256 refundToEmployer = c.totalEscrowFunded - _workerPayout;
+        c.settledAmount = uint96(_workerPayout);
+        c.completedAt = uint40(block.timestamp);
+        c.status = ContractStatus.Completed;
+
+        if (_workerPayout > 0) {
+            require(paymentToken.transfer(c.worker, _workerPayout), "Worker payout failed");
+        }
+        if (refundToEmployer > 0) {
+            require(paymentToken.transfer(c.employer, refundToEmployer), "Employer refund failed");
+        }
+
+        emit DisputeResolved(_contractId, _workerPayout, refundToEmployer);
+    }
     function getWorkerHistory(address _worker) external view returns (WorkerHistoryView[] memory) {
         uint256[] memory cIds = workerContracts[_worker];
         uint256 completedCount = 0;
