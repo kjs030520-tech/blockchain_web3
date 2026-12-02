@@ -136,7 +136,20 @@ export async function POST(req: NextRequest) {
         totalMinutes: updatedMinutes,
       });
     }
+// 4. [시연 전용] 누적 근무 시간 1,000분 즉시 채우기 (주휴수당 20% 달성 테스트)
+    if (action === "demo_set_1000") {
+      const { error } = await supabase.from("workchain_logs").upsert({
+        contract_id: cId,
+        total_minutes: 1000,
+        active_check_in_at: null,
+      });
+      if (error) throw new Error(error.message);
 
+      return NextResponse.json({
+        success: true,
+        totalMinutes: 1000,
+      });
+    }
     // 3. 정산 준비: DB 누적 근무시간에 대해 서버 ECDSA 서명 발급
     if (action === "prepare_settle") {
       const signerPrivateKey = process.env.AI_SIGNER_PRIVATE_KEY;

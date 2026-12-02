@@ -431,6 +431,29 @@ const handleGenerateOtp = async () => {
     setLoading(false);
   }
 };
+// [시연용] 1,000분 즉시 채우기
+  const handleDemo1000 = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/work-logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "demo_set_1000",
+          contractId: contractIdInput,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "시연 시간 설정 실패");
+
+      setStatusMsg("🧪 [시연용] 누적 근무 시간 1,000분(16시간 40분 · 주휴수당 달성) 반영 완료!");
+      await fetchContractDetails(contractIdInput);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // 4. 최종 급여 일괄 정산 (서버 서명 발급 -> 온체인 1회 실행)
   const handleSettleWage = async () => {
@@ -1089,6 +1112,14 @@ const handleGenerateOtp = async () => {
                   className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-xl shadow-md text-sm transition active:scale-[0.99]"
                 >
                   💰 급여 직접 정산 청구 (고용주 미정산 시)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDemo1000}
+                  disabled={loading}
+                  className="w-full py-2.5 border border-dashed border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-xl text-xs transition"
+                >
+                  🧪 [시연용] 1,000분(16시간 40분) 즉시 채우기
                 </button>
               </div>
             </div>
