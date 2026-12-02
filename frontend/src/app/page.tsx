@@ -97,6 +97,11 @@ export default function WorkChainHome() {
   const [workerHistory, setWorkerHistory] = useState<any[]>([]);
   const [applicantHistory, setApplicantHistory] = useState<any[]>([]);
   const [checkedApplicant, setCheckedApplicant] = useState(false);
+  const [verifiedEmployers, setVerifiedEmployers] = useState<Record<string, string>>({});
+  const [bizNumber, setBizNumber] = useState("");
+  const [bizStartDate, setBizStartDate] = useState("");
+  const [ceoName, setCeoName] = useState("");
+  const [storeName, setStoreName] = useState("");
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
 
@@ -124,6 +129,7 @@ export default function WorkChainHome() {
   };
 
   useEffect(() => {
+    fetchVerifiedEmployers();
     if (typeof window === "undefined" || !(window as any).ethereum) return;
     const eth = (window as any).ethereum;
 
@@ -476,6 +482,45 @@ const handleGenerateOtp = async () => {
       alert("경력 조회 실패: " + err.message);
     }
   };
+  const fetchVerifiedEmployers = async () => {
+    try {
+      const res = await fetch("/api/verify-employer");
+      if (!res.ok) return;
+      const data = await res.json();
+      const map: Record<string, string> = {};
+      (data.employers || []).forEach((e: any) => {
+        if (e.verified) map[e.wallet_address.toLowerCase()] = e.store_name;
+      });
+      setVerifiedEmployers(map);
+    } catch {}
+  };
+
+  const handleVerifyEmployer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!account) return alert("지갑을 먼저 연결하세요.");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/verify-employer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          walletAddress: account,
+          bizNumber,
+          startDate: bizStartDate,
+          ceoName,
+          storeName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setStatusMsg(`✓ [${data.storeName}] 공식 사업자 매장 인증 완료!`);
+      await fetchVerifiedEmployers();
+    } catch (err: any) {
+      alert("사업자 인증 실패: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
   // 5. 근로자: 온체인 근무 이력 직접 조회 (View 함수)
   const handleFetchHistory = async () => {
     if (!account) return alert("지갑을 연결하세요.");
@@ -790,7 +835,6 @@ const handleGenerateOtp = async () => {
                     </div>
                   )}
                 </div>
-
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">근로자 지갑 주소</label>
                   <input
@@ -815,6 +859,15 @@ const handleGenerateOtp = async () => {
                         applicantHistory.map((item, idx) => (
                           <div key={idx} className="flex justify-between items-center bg-white p-2 rounded-lg border">
                             <span className="font-bold text-slate-800">{item.jobTitle}</span>
+                            {verifiedEmployers[item.employer.toLowerCase()] ? (
+                              <span className="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                ✅ 인증 매장 ({verifiedEmployers[item.employer.toLowerCase()]})
+                              </span>
+                            ) : (
+                              <span className="ml-1.5 px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">
+                                 ⚠️ 미인증 일반 지갑
+                              </span>
+                            )}
                             <span className="text-indigo-700 font-semibold">
                               {Number(item.totalWorkedHours)}시간 ({Number(item.totalWorkedMinutes)}분) · 정산 완료
                             </span>
@@ -884,6 +937,28 @@ const handleGenerateOtp = async () => {
 
             {/* OTP 생성 및 정산 카드 */}
             <div className="space-y-6">
+              {/* 사업자 신원인증 카드 */}
+              <form onSubmit={handleVerifyEmployer} className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-md space-y-2.5 text-xs">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-sm font-extrabold text-slate-900">🏢 사업자 신원인증 (가짜 경력 방지)</h3>
+                  {account && verifiedEmployers[account.toLowerCase()] ? (
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                      ✅ 인증 매장: {verifiedEmployers[account.toLowerCase()]}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">미인증</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input placeholder="사업자번호 (10자리)" value={bizNumber} onChange={(e) => setBizNumber(e.target.value)} className="p-2 border rounded-xl" required />
+                  <input placeholder="개업일자 (YYYYMMDD)" value={bizStartDate} onChange={(e) => setBizStartDate(e.target.value)} className="p-2 border rounded-xl" required />
+                  <input placeholder="대표자명" value={ceoName} onChange={(e) => setCeoName(e.target.value)} className="p-2 border rounded-xl" required />
+                  <input placeholder="상호명 (예: 알바체인 카페)" value={storeName} onChange={(e) => setStoreName(e.target.value)} className="p-2 border rounded-xl" required />
+                </div>
+                <button type="submit" disabled={loading} className="w-full py-2.5 bg-slate-900 hover:bg-black text-white font-bold rounded-xl">
+                  국세청 사업자 인증 등록
+                </button>
+              </form>
               <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-lg transition text-center">
                 <h2 className="text-lg font-extrabold text-slate-900 flex items-center justify-center gap-2 mb-1.5">
                   <span className="p-2 bg-blue-50 text-blue-600 rounded-xl">
@@ -1046,6 +1121,15 @@ const handleGenerateOtp = async () => {
                         누적 근무: {Number(item.totalWorkedMinutes)}분 ({Number(item.totalWorkedHours)}시간)
                       </p>
                       <p className="text-slate-400 font-mono text-[10px]">고용주: {item.employer.slice(0, 10)}...</p>
+                      {verifiedEmployers[item.employer.toLowerCase()] ? (
+                        <span className="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                          ✅ 인증 매장 ({verifiedEmployers[item.employer.toLowerCase()]})
+                        </span>
+                      ) : (
+                        <span className="ml-1.5 px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">
+                          ⚠️ 미인증 일반 지갑
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>
