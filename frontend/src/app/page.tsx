@@ -62,10 +62,10 @@ export default function WorkChainHome() {
   const [activeTab, setActiveTab] = useState<"employer" | "worker">("employer");
 
   // 고용주 폼 상태
-  const [workerAddr, setWorkerAddr] = useState("지갑주소를 입력주세요");
-  const [jobTitle, setJobTitle] = useState("카페 바리스타");
-  const [hourlyWage, setHourlyWage] = useState("10030");
-  const [expectedHours, setExpectedHours] = useState("16");
+  const [workerAddr, setWorkerAddr] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [hourlyWage, setHourlyWage] = useState("");
+  const [expectedHours, setExpectedHours] = useState("");
   const [generatedOtp, setGeneratedOtp] = useState<string | null>(null);
   const [activeCheckInAt, setActiveCheckInAt] = useState<string | null>(null);
   const [contractIdInput, setContractIdInput] = useState("1");
@@ -92,6 +92,8 @@ export default function WorkChainHome() {
   // 근로자 상태
   const [inputOtp, setInputOtp] = useState("");
   const [workerHistory, setWorkerHistory] = useState<any[]>([]);
+  const [applicantHistory, setApplicantHistory] = useState<any[]>([]);
+  const [checkedApplicant, setCheckedApplicant] = useState(false);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
 
@@ -181,7 +183,6 @@ export default function WorkChainHome() {
       const escrowContract = new ethers.Contract(ESCROW_ADDR, ESCROW_ABI, provider);
       const c = await escrowContract.getContract(cId);
 
-      // ES2020 호환 및 안전한 BigInt 변환
       if (c && Number(c.contractId) > 0) {
         const statusNum = Number(c.status);
         setActiveContractInfo({
@@ -195,9 +196,12 @@ export default function WorkChainHome() {
           employer: c.employer,
           worker: c.worker,
         });
+      } else {
+        setActiveContractInfo(null); // 👈 없는 계약 번호면 화면 비우기
       }
     } catch (e) {
       console.error("계약 정보 조회 실패:", e);
+      setActiveContractInfo(null);
     }
   };
   // 무료 테스트 원화 토큰 받기 (Faucet)
@@ -455,7 +459,20 @@ const handleGenerateOtp = async () => {
       setLoading(false);
     }
   };
-
+// 지원자(근로자) 온체인 경력 사전 조회 (가스비 0원)
+  const handleCheckApplicantHistory = async () => {
+    if (!ethers.isAddress(workerAddr)) return alert("올바른 근로자 지갑 주소를 입력하세요.");
+    try {
+      const provider = new ethers.BrowserProvider((window as any).ethereum);
+      const escrowContract = new ethers.Contract(ESCROW_ADDR, ESCROW_ABI, provider);
+      const history = await escrowContract.getWorkerHistory(workerAddr);
+      setApplicantHistory(history);
+      setCheckedApplicant(true);
+      setStatusMsg(`✓ 지원자(${workerAddr.slice(0, 6)}...) 온체인 경력 ${history.length}건 조회 완료`);
+    } catch (err: any) {
+      alert("경력 조회 실패: " + err.message);
+    }
+  };
   // 5. 근로자: 온체인 근무 이력 직접 조회 (View 함수)
   const handleFetchHistory = async () => {
     if (!account) return alert("지갑을 연결하세요.");
@@ -712,7 +729,7 @@ const handleGenerateOtp = async () => {
             </div>
           ) : (
             <div className="py-5 text-center text-xs text-slate-400">
-              계약 정보를 불러오는 중입니다... 위의 [새로고침]을 눌러보세요.
+              계약 #{contractIdInput}은(는) 아직 등록되지 않은 계약입니다. (지갑 연결 후 새로고침을 눌러 확인하세요)
             </div>
           )}
         </div>
@@ -781,6 +798,30 @@ const handleGenerateOtp = async () => {
                     className="w-full p-2.5 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={handleCheckApplicantHistory}
+                    className="mt-2 w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition"
+                  >
+                    🔍 계약 전 지원자 온체인 경력 조회 (가스비 0원)
+                  </button>
+
+                  {checkedApplicant && (
+                    <div className="mt-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5">
+                      {applicantHistory.length > 0 ? (
+                        applicantHistory.map((item, idx) => (
+                          <div key={idx} className="flex justify-between items-center bg-white p-2 rounded-lg border">
+                            <span className="font-bold text-slate-800">{item.jobTitle}</span>
+                            <span className="text-indigo-700 font-semibold">
+                              {Number(item.totalWorkedHours)}시간 ({Number(item.totalWorkedMinutes)}분) · 정산 완료
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-slate-400 text-center">완료된 온체인 경력이 없는 신규 지원자입니다.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">직무명 (AI 자동 추출)</label>
