@@ -431,22 +431,22 @@ const handleGenerateOtp = async () => {
     setLoading(false);
   }
 };
-// [시연용] 1,000분 즉시 채우기
-  const handleDemo1000 = async () => {
+// [시연용] 900분 즉시 채우기
+  const handleDemo900 = async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/work-logs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "demo_set_1000",
+          action: "demo_set_900",
           contractId: contractIdInput,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "시연 시간 설정 실패");
 
-      setStatusMsg("🧪 [시연용] 누적 근무 시간 1,000분(16시간 40분 · 주휴수당 달성) 반영 완료!");
+      setStatusMsg("🧪 [시연용] 누적 근무 시간 900분(15시간 · 주휴수당 달성) 반영 완료!");
       await fetchContractDetails(contractIdInput);
     } catch (err: any) {
       alert(err.message);
@@ -1115,11 +1115,11 @@ const handleGenerateOtp = async () => {
                 </button>
                 <button
                   type="button"
-                  onClick={handleDemo1000}
+                  onClick={handleDemo900}
                   disabled={loading}
                   className="w-full py-2.5 border border-dashed border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-xl text-xs transition"
                 >
-                  🧪 [시연용] 1,000분(16시간 40분) 즉시 채우기
+                  🧪 [시연용] 900분(15시간) 즉시 채우기
                 </button>
               </div>
             </div>
